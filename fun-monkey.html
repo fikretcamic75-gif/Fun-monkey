@@ -164,7 +164,7 @@ function pose(h){const g=h.src&&h.src.gamepad,left=h.src&&h.src.handedness==='le
 
 // mod menu: Y opens it, poke with your right hand
 const tabs=[['Move',['Make moderator','Make beta tester','Make server helper','Remove role','Platforms','Fly','Stick drive','Speed boost','Long arms','Low gravity','Zero gravity','Super arms','Heavy gravity','Jetpack','Glide','Hover','Auto walk','Super fly','To forest','To cave','To beach','To mountain','To blue rope','Ride slide','Air jump','Rewind','Anchor']],
- ['Powers',['Wall climb','No clip','Teleport','Moon jump','Freeze','Super jump','Checkpoint','Auto bounce','Sky launch','Ball magnet','Rocket hands','Dash','Spin','Black hole','Hit balls']],
+ ['Powers',['Ban 30 sec','Ban 1 min','Ban 10 min','Ban 1 hour','Ban 1 day','Ban 3 days','Wall climb','No clip','Teleport','Moon jump','Freeze','Super jump','Checkpoint','Auto bounce','Sky launch','Ball magnet','Rocket hands','Dash','Spin','Black hole','Hit balls']],
  ['Fun',['Dupe ore x5','999999999 coins','Bouncy ground','Ice slide','Ball spawner','Draw','Slow motion','Big balls','Floaty balls','Ball fountain','Hand trails','Clear balls','Clear drawings','Fireworks','Snowballs','Ball bomb','Freeze balls','Giant snowballs']],
  ['Looks',['Rainbow body','Night','Sunset','Disco sky','Snow','Rain','Fireflies','Big hands','Tiny hands','Ghost body','Halo','Wings','Wireframe','Clear view','Confetti','Stars and moon','RGB world']],
  ['Soundboard',['Airhorn','Boing','Laser','Drum','Coin','Siren','Alien','Whoosh','Bird','Sad horn','Fanfare','Bubble','Robot','Thunder']],
@@ -228,7 +228,7 @@ function updateMenu(){
    else if(n==='Ball bomb'){const c=headPos().add(V(0,2,-3));for(let i=0;i<30;i++)ball(c.clone(),V(Math.random()-.5,Math.random()-.3,Math.random()-.5).multiplyScalar(14))}
    else if(n==='Sky launch'){vel.y=16;hands.forEach(h=>h.anchor=null)}else if(n&&/^Make |^Remove role/.test(n)&&role!=='Owner')play('Sad horn');
    else if(n){active[n]=!active[n];
-    if(active[n])for(const g of [['Freeze','Dash','Air jump','Checkpoint'],['Ball spawner','Super fly','Rewind'],['Fly','Draw','Rocket hands'],['Teleport','Snowballs'],['Make moderator','Make beta tester','Make server helper','Remove role']])if(g.includes(n))g.forEach(o=>{if(o!==n)active[o]=false})}}
+    if(active[n])for(const g of [['Freeze','Dash','Air jump','Checkpoint'],['Ball spawner','Super fly','Rewind'],['Fly','Draw','Rocket hands'],['Teleport','Snowballs'],['Ban 30 sec','Ban 1 min','Ban 10 min','Ban 1 hour','Ban 1 day','Ban 3 days'],['Make moderator','Make beta tester','Make server helper','Remove role']])if(g.includes(n))g.forEach(o=>{if(o!==n)active[o]=false})}}
   else if(r===10){if(col===0)page=(page+pages()-1)%pages();else if(col===3)page=(page+1)%pages();
    else if(col===1)for(const k in active)active[k]=false;else{if(k!==1)resize('Normal');warp(0,0);vel.set(0,0,0)}}
   const a=right.src.gamepad&&right.src.gamepad.hapticActuators;if(a&&a[0])a[0].pulse(.6,40);if(!sounds[shown()[r-3]])beep();draw()}
@@ -366,7 +366,7 @@ function gearStep(dt){
  hammer.visible=!!(hasHammer&&right);if(hammer.visible){hammer.position.copy(right.mesh.position);hammer.quaternion.copy(right.mesh.quaternion);hammer.scale.setScalar(k)}
  const head=V(0,0,-.58*k).applyQuaternion(hammer.quaternion).add(hammer.position);
  if(hammer.visible&&role==='Owner')for(const [id,f] of Object.entries(others))
-  if(f.g.visible&&Math.min(head.distanceTo(f.head.position),head.distanceTo(f.body.position))<.45*Math.max(1,k)){send({type:'ban',to:id});f.g.visible=false;f.banned=true;play('Thunder')}}
+  if(f.g.visible&&Math.min(head.distanceTo(f.head.position),head.distanceTo(f.body.position))<.45*Math.max(1,k)){const length=Object.keys(BANS).find(on)||'Ban 30 sec';send({type:'ban',to:id,secs:BANS[length]});banner('BANNED '+(f.name||'')+' - '+length.slice(4));burst(new R.Color(0xff3333));f.g.visible=false;f.banned=true;play('Thunder')}}
 // staff room extras
 const glow=c=>new R.MeshBasicMaterial({color:c});
 const put=(geo,m,x,y,z)=>{const o=new R.Mesh(geo,m);o.position.set(x,y,z);scene.add(o);return o};
@@ -390,6 +390,8 @@ function loungeStep(dt){const t=performance.now()/1000;disco.rotation.y+=dt;disc
 // greeting
 const hiC=document.createElement('canvas');hiC.width=640;hiC.height=128;const hiT=new R.CanvasTexture(hiC);
 const hi=new R.Mesh(new R.PlaneGeometry(.9,.18),new R.MeshBasicMaterial({map:hiT,depthTest:false}));hi.renderOrder=10;hi.visible=false;scene.add(hi);let hiTime=0;
+function banner(t){const x=hiC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,128);x.fillStyle='#ff5555';x.font='bold 44px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,320,66);hiT.needsUpdate=true;
+ hi.position.copy(headPos()).addScaledVector(V(0,0,-1).applyQuaternion(headQ()),1);hi.lookAt(headPos());hiTime=3}
 function greet(who){const x=hiC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,128);x.fillStyle='#ffd23f';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Hi '+who+'!',320,66);hiT.needsUpdate=true;
  const f=V(0,0,-1).applyQuaternion(headQ());hi.position.copy(headPos()).addScaledVector(f,1);hi.lookAt(headPos());hiTime=3;
  try{speechSynthesis.speak(new SpeechSynthesisUtterance('Hi '+who))}catch(e){}}
@@ -422,7 +424,7 @@ const code=location.hash.slice(1).replace(/[^a-z0-9]/gi,'').toLowerCase(),conns=
 const status=t=>{const el=document.getElementById('net');if(el)el.textContent=t};
 function wire(c){c.on('open',()=>{conns.push(c);status('Friend connected')});
  c.on('data',d=>{show(d);for(const o of conns)if(o!==c&&o.open)o.send(d)});
- c.on('close',()=>{conns.splice(conns.indexOf(c),1);status('Friend left')})}
+ c.on('close',()=>{conns.splice(conns.indexOf(c),1);status('Friend left');if(banned<=Date.now()&&!conns.length&&peer&&peer.id!=='funmonkey-room-'+code){peer.destroy();setTimeout(connect,1500)}})}
 function connect(){if(!code||!window.Peer){status(code?'Multiplayer unavailable':'Solo: add #yourcode to the link');return}
  const room='funmonkey-room-'+code;status('Connecting...');
  peer=new Peer(room);
@@ -436,12 +438,15 @@ function friend(){const g=new R.Group(),m=mat(0xffffff);
  const sign=new R.Mesh(new R.PlaneGeometry(.6,.15),new R.MeshBasicMaterial({map:tx,side:R.DoubleSide}));g.add(sign);scene.add(g);
  return{g,m,head,body,hands:[l,r],sign,cv,tx,name:null,seen:0}}
 function send(m){for(const c of conns)if(c.open)c.send(m)}
-let banned=false;try{banned=!!sessionStorage.getItem('fm-ban-'+code)}catch(e){}
-function kicked(){banned=true;try{sessionStorage.setItem('fm-ban-'+code,'1')}catch(e){}
+const BANS={'Ban 30 sec':30,'Ban 1 min':60,'Ban 10 min':600,'Ban 1 hour':3600,'Ban 1 day':86400,'Ban 3 days':259200};
+const BKEY='fm-until-'+code;let banned=0;try{banned=+localStorage.getItem(BKEY)||0}catch(e){}
+function kicked(secs){const until=secs?Date.now()+Math.max(30,Math.min(259200,+secs||30))*1000:banned;banned=until;try{localStorage.setItem(BKEY,until)}catch(e){}
  if(peer)peer.destroy();conns.length=0;const s=ren.xr.getSession();if(s)s.end();
- document.body.innerHTML='<h1 style="text-align:center;margin-top:30vh;font:bold 48px sans-serif;color:#ff5555">You were banned from this room</h1>'}
+ document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#10182b;color:#fff;font:bold 32px sans-serif;text-align:center"><div style="color:#ff5555">YOU ARE BANNED</div><div id="left" style="margin:20px"></div><div style="width:60px;height:60px;border:8px solid #34415e;border-top-color:#ff5555;border-radius:50%;animation:spin 1s linear infinite"></div></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
+ const tick=()=>{const t=Math.ceil((until-Date.now())/1000);if(t<=0){try{localStorage.removeItem(BKEY)}catch(e){}location.reload();return}
+  const d=t/86400|0,h=t%86400/3600|0,m=t%3600/60|0;document.getElementById('left').textContent=(d?d+'d ':'')+(h?h+'h ':'')+(m?m+'m ':'')+t%60+'s';setTimeout(tick,500)};tick()}
 function show(d){if(!d)return;
- if(d.type==='ban'){if(d.to===myId&&role!=='Owner')kicked();else if(others[d.to]){others[d.to].banned=true;others[d.to].g.visible=false}return}
+ if(d.type==='ban'){if(d.to===myId&&role!=='Owner')kicked(d.secs);else if(others[d.to]){others[d.to].banned=true;others[d.to].g.visible=false}return}
  if(d.type==='tag'){if(d.to===myId&&Object.values(ROLES).some(r=>r[0]===d.tag)||d.to===myId&&d.tag===''){tagName=d.tag;tagDraw();gearDraw();play('Coin')}return}
  if(typeof d.id!=='string'||!Array.isArray(d.h)||(others[d.id]&&others[d.id].banned))return;
  const f=others[d.id]||(others[d.id]=friend());f.seen=performance.now();f.g.visible=true;f.pts=Math.max(0,Math.floor(+d.s)||0);
@@ -458,7 +463,7 @@ function netStep(dt){
  const pack=(p,q)=>[...p.toArray(),...q.toArray()];
  const d={id:myId,n:myName,t:tagName,s:points,c:myColor,h:pack(headPos(),headQ()),l:pack(hands[0].mesh.position,hands[0].mesh.quaternion),r:pack(hands[1].mesh.position,hands[1].mesh.quaternion)};
  for(const c of conns)if(c.open)c.send(d)}
-if(banned)kicked();else connect();onhashchange=()=>location.reload();
+if(banned>Date.now())kicked();else connect();onhashchange=()=>location.reload();
 // cave: doorway in the left-hand forest wall
 block(-40,5.7,0,1,4.6,4,0x6b5846);
 block(-46,1.7,-2.5,11,3.4,1,0x4a3f45);block(-46,1.7,2.5,11,3.4,1,0x4a3f45);block(-46,3.65,0,11,.5,6,0x3a3036);
@@ -483,7 +488,7 @@ function scoreDraw(last){const x=sc.getContext('2d');x.fillStyle='#10182b';x.fil
  x.fillStyle='#fff';x.font='30px sans-serif';x.fillText(last,256,105);KINDS.forEach(([n,,p],i)=>x.fillText(n+' = '+p,256,150+i*38));st.needsUpdate=true}
 scoreDraw('Get a pickaxe at the shop');
 // pickaxe shop: name, colour, price, damage
-const PICKS=[['Wood',0xb07d4f,0,1],['Stone',0x9aa3a8,20,2],['Iron',0xe8e2d8,60,3],['Gold',0xffd23f,150,5]];
+const PICKS=[['Wood',0xb07d4f,0,1],['Stone',0x9aa3a8,20,2],['Iron',0xe8e2d8,60,4],['Gold',0xffd23f,150,8]];
 let owned=[],held=-1,shopHeld=false;
 try{const d=JSON.parse(localStorage.getItem('fm-mine'));if(d){points=d.p|0;owned=d.o||[];held=d.h??-1}}catch(e){}
 const save=()=>{try{localStorage.setItem('fm-mine',JSON.stringify({p:points,o:owned,h:held}))}catch(e){}};
@@ -507,29 +512,47 @@ function caveStep(dt){
  if(!pick.visible){if(h)h.mineLast=null;return}
  headMat.color.set(PICKS[held][1]);pick.position.copy(h.mesh.position);pick.quaternion.copy(h.mesh.quaternion);pick.scale.setScalar(k);
  const end=V(0,0,-.45*k).applyQuaternion(pick.quaternion).add(pick.position),local=end.clone().sub(rig.position);
- const speed=h.mineLast?local.distanceTo(h.mineLast)/dt:0;h.mineLast=local;if(speed<1.1)return;
- const o=ores.find(o=>o.m.visible&&o.wait<=0&&o.m.position.distanceTo(end)<.5*Math.max(1,k));if(!o)return;
+ const speed=h.mineLast?local.distanceTo(h.mineLast)/dt:0;h.mineLast=local;if(speed<1.3-held*.3)return;
+ const o=ores.find(o=>o.m.visible&&o.wait<=0&&o.m.position.distanceTo(end)<(.45+held*.08)*Math.max(1,k));if(!o)return;
  o.wait=.3;o.left-=PICKS[held][3];o.m.scale.setScalar(.5+.5*Math.max(0,o.left)/o.hits);play('Drum');
  const a=h.src.gamepad&&h.src.gamepad.hapticActuators;if(a&&a[0])a[0].pulse(.9,60);
- if(o.left<=0){o.m.visible=false;o.back=30;points+=o.pts;play('Coin');scoreDraw(o.name+' +'+o.pts);shopDraw();save()}}
+ if(o.left<=0){const item=makeLoose(o,o.m.position);item.v.set((-77-o.m.position.x)*.03,2,-o.m.position.z*.03);o.m.visible=false;o.back=30;play('Coin');scoreDraw(o.name+' dropped! Shred it')}}
 // holding, duplicating and selling ores
 const loose=[];
-function makeLoose(o,at){const m=o.m.clone();m.visible=true;m.scale.setScalar(.6);m.position.copy(at);scene.add(m);
+function makeLoose(o,at){const m=o.m.clone();m.visible=true;m.scale.setScalar(.4);m.position.copy(at);scene.add(m);
  const item={m,v:V(),name:o.name,pts:o.pts};loose.push(item);if(loose.length>60){const i=loose.findIndex(q=>!hands.some(h=>h.item===q));scene.remove(loose.splice(i,1)[0].m)}return item}
 function dupe(){const h=hands.find(h=>h.item);if(!h){play('Sad horn');return}
  for(let i=0;i<4;i++)makeLoose(h.item,h.item.m.position).v.set(Math.random()*2-1,1.5+Math.random(),Math.random()*2-1);play('Fanfare')}
+// the shredder
+deco(new R.BoxGeometry(1,.45,1),0x3a4256,-57,.22,2.4);
+for(const [w,d,x,z] of [[1,.08,0,-.46],[1,.08,0,.46],[.08,1,-.46,0],[.08,1,.46,0]])deco(new R.BoxGeometry(w,.25,d),0xe63946,-57+x,.57,2.4+z);
+boxes.push(new R.Box3(V(-57.5,0,1.9),V(-56.5,.45,2.9)));
+const rollers=[-.18,.18].map(dz=>{const g=new R.Group();g.position.set(-57,.55,2.4+dz);for(let i=0;i<6;i++){const t=new R.Mesh(new R.BoxGeometry(.09,.3,.3),mat(0xc9d1d9));t.position.x=-.35+i*.14;t.rotation.x=i*.5;g.add(t)}scene.add(g);return g});
+const signC=document.createElement('canvas');signC.width=384;signC.height=96;{const x=signC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,384,96);x.fillStyle='#ffd23f';x.font='bold 56px sans-serif';x.textAlign='center';x.fillText('SHREDDER',192,68)}
+const sg=new R.Mesh(new R.PlaneGeometry(.8,.2),new R.MeshBasicMaterial({map:new R.CanvasTexture(signC)}));sg.position.set(-57,1.35,2.9);sg.rotation.y=Math.PI;scene.add(sg);
+let chew=0;const bits=[];
+function burst(c){for(let i=0;i<10;i++){const m=new R.Mesh(new R.BoxGeometry(.05,.05,.05),new R.MeshBasicMaterial({color:c}));m.position.set(-57,.7,2.4);scene.add(m);bits.push({m,v:V(Math.random()*2-1,2+Math.random()*2,Math.random()*2-1),t:.8})}}
 function dupeStep(dt){
+ chew=Math.max(0,chew-dt);rollers.forEach((r,i)=>r.rotation.x+=(i?-1:1)*(chew?14:2)*dt);
+ for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.v.y-=9.8*dt;b.m.position.addScaledVector(b.v,dt);if((b.t-=dt)<0){scene.remove(b.m);bits.splice(i,1)}}
  for(const h of hands){const g=h.src&&h.src.gamepad,grip=!!(g&&g.buttons[1]&&g.buttons[1].pressed),at=h.mesh.position;
   if(grip&&!h.gripped&&!h.item){const reach=.45*Math.max(1,k);
    h.item=loose.find(q=>q.m.position.distanceTo(at)<reach&&!hands.some(x=>x.item===q))||null;
    if(!h.item){const o=ores.find(o=>o.m.visible&&o.m.position.distanceTo(at)<reach);if(o){h.item=makeLoose(o,at);o.m.visible=false;o.back=30}}
    if(h.item)beep()}
-  if(!grip&&h.item){h.item.v.copy(vel);h.item=null}h.gripped=grip;
+  const rel=at.clone().sub(rig.position);if(h.prevRel)(h.throwV||(h.throwV=V())).lerp(rel.clone().sub(h.prevRel).divideScalar(dt),.5);h.prevRel=rel;
+  if(!grip&&h.item){h.item.v.copy(vel).addScaledVector(h.throwV||V(),1.4).clampLength(0,12);h.item=null}h.gripped=grip;
   if(h.item)h.item.m.position.copy(at)}
  for(let i=loose.length-1;i>=0;i--){const q=loose[i];if(hands.some(h=>h.item===q))continue;const p=q.m.position;
   q.v.y-=9.8*dt;p.addScaledVector(q.v,dt);if(p.y<.18&&p.z>-118){p.y=.18;q.v.set(q.v.x*.8,0,q.v.z*.8)}
-  if(Math.hypot(p.x+55,p.z-3)<1&&p.y<1.3){points+=q.pts;scene.remove(q.m);loose.splice(i,1);play('Coin');scoreDraw('Sold '+q.name+' +'+q.pts);shopDraw();save()}
+  if(Math.hypot(p.x+57,p.z-2.4)<.65&&p.y<1.2){chew=1;burst(q.m.material.color);points+=q.pts;scene.remove(q.m);loose.splice(i,1);play('Robot');play('Coin');scoreDraw('Shredded '+q.name+' +'+q.pts);shopDraw();save()}
   else if(p.y<-6){scene.remove(q.m);loose.splice(i,1)}}}
+const flyers=Array.from({length:18},(_,i)=>{const bird=i<6,g=new R.Group(),m=new R.MeshBasicMaterial({color:bird?0x2b2b30:[0xff5d8f,0xffd23f,0x7ae7ff][i%3],side:R.DoubleSide});
+ const wings=[-1,1].map(q=>{const w=new R.Mesh(new R.PlaneGeometry(bird?.7:.14,bird?.22:.1),m);w.geometry.translate(q*(bird?.35:.07),0,0);w.rotation.x=-Math.PI/2;g.add(w);return w});scene.add(g);return{g,wings,bird,i}});
+for(const [x,z] of [[-60,-6],[-60,6],[-75,-18],[-75,18],[-92,-6],[-92,6]]){const l=new R.Mesh(new R.SphereGeometry(.22,10,8),new R.MeshBasicMaterial({color:0xffb347}));l.position.set(x,2.6,z);scene.add(l)}
+function lifeStep(){const t=performance.now()/1000;for(const f of flyers){const r=f.bird?14+f.i*3:2+f.i%5*1.3,a=t*(f.bird?.25:.6)*(f.i%2?1:-1)+f.i;
+ f.g.position.set(Math.cos(a)*r,f.bird?10+f.i%3:.7+Math.sin(t*2+f.i)*.3,Math.sin(a)*r);f.g.rotation.y=-a+(f.i%2?0:Math.PI);
+ const flap=Math.sin(t*(f.bird?6:14)+f.i)*.6;f.wings[0].rotation.y=flap;f.wings[1].rotation.y=-flap}}
 function extras(dt){
  if(on('Fireworks')&&(boom-=dt)<0){boom=2;const c=headPos().add(V(Math.random()*16-8,9,-10));for(let i=0;i<12;i++)ball(c,V(Math.random()-.5,Math.random()-.3,Math.random()-.5).multiplyScalar(10))}
  const lt=on('Snowballs')&&press('left',0),lh=hand('left');if(lt&&!thrown&&lh){ball(lh.mesh.position,V(0,0,-12).applyQuaternion(lh.mesh.quaternion));const m=balls[balls.length-1].m;m.material.color.set(0xffffff);if(on('Giant snowballs'))m.scale.setScalar(4)}thrown=lt;
@@ -665,7 +688,7 @@ function move(dt){
 function menuView(){cam.position.set(0,14,34);cam.rotation.set(-.4,0,0)}
 menuView();
 const clock=new R.Clock();
-ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);if(ren.xr.isPresenting){ropeStep(dt);move(on('Slow motion')?dt*.4:dt);body();updateMenu();extras(dt);looks(dt);spawnStep();staffStep();gearStep(dt);loungeStep(dt);botStep(dt);netStep(dt);caveStep(dt);dupeStep(dt)}ren.render(scene,cam)});
+ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);if(ren.xr.isPresenting){ropeStep(dt);move(on('Slow motion')?dt*.4:dt);body();updateMenu();extras(dt);looks(dt);spawnStep();staffStep();gearStep(dt);loungeStep(dt);botStep(dt);netStep(dt);caveStep(dt);dupeStep(dt);lifeStep()}ren.render(scene,cam)});
 onresize=()=>{if(ren.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)};
 
 const btn=document.getElementById('vr'),none=t=>btn.textContent=t;
