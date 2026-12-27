@@ -27,7 +27,7 @@ const mat=c=>new R.MeshLambertMaterial({color:c});
 const boxes=[];
 function block(x,y,z,w,h,d,c){const m=new R.Mesh(new R.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);scene.add(m);
  boxes.push(new R.Box3(V(x-w/2,y-h/2,z-d/2),V(x+w/2,y+h/2,z+d/2)))}
-block(22.5,-2.5,-32.5,255,5,175,0xe9d29a);
+block(7.5,-2.5,-32.5,285,5,175,0xe9d29a);
 block(0,-4.5,-137.5,120,1,35,0xbfa56f);
 function deco(geo,c,x,y,z){const m=new R.Mesh(geo,mat(c));m.position.set(x,y,z);scene.add(m);return m}
 deco(new R.PlaneGeometry(80,80),0x4c9a4a,0,.005,0).rotation.x=-Math.PI/2;
@@ -467,7 +467,7 @@ if(banned>Date.now())kicked();else connect();onhashchange=()=>location.reload();
 // cave: doorway in the left-hand forest wall
 block(-40,5.7,0,1,4.6,4,0x6b5846);
 block(-46,1.7,-2.5,11,3.4,1,0x4a3f45);block(-46,1.7,2.5,11,3.4,1,0x4a3f45);block(-46,3.65,0,11,.5,6,0x3a3036);
-[[-52,-16,1,28],[-52,16,1,28],[-102,0,1,60],[-77,-30,50,1],[-77,30,50,1]].forEach(a=>block(a[0],3.5,a[1],a[2],7,a[3],0x3d3440));
+[[-52,-16,1,28],[-52,16,1,28],[-102,-15.7,1,28.6],[-102,15.7,1,28.6],[-77,-30,50,1],[-77,30,50,1]].forEach(a=>block(a[0],3.5,a[1],a[2],7,a[3],0x3d3440));
 block(-77,7.5,0,51,1,61,0x2c2630);
 deco(new R.PlaneGeometry(50,60),0x4a3d36,-77,.01,0).rotation.x=-Math.PI/2;
 const rocks=[[-62,-10],[-70,12],[-80,-14],[-88,8],[-72,-2],[-94,-18],[-64,20],[-90,22]];
@@ -488,38 +488,39 @@ function scoreDraw(last){const x=sc.getContext('2d');x.fillStyle='#10182b';x.fil
  x.fillStyle='#fff';x.font='30px sans-serif';x.fillText(last,256,105);KINDS.forEach(([n,,p],i)=>x.fillText(n+' = '+p,256,150+i*38));st.needsUpdate=true}
 scoreDraw('Get a pickaxe at the shop');
 // pickaxe shop: name, colour, price, damage
-const PICKS=[['Wood',0xb07d4f,0,1],['Stone',0x9aa3a8,20,2],['Iron',0xe8e2d8,60,3],['Gold',0xffd23f,150,5]];
-let owned=[],held=-1,shopHeld=false;
+const PICKS=[['Wood',0xb07d4f,0,1],['Stone',0x9aa3a8,20,2],['Iron',0xe8e2d8,60,4],['Gold',0xffd23f,150,8],['Diamond',0x8ff6ff,500,12],['Emerald',0x00e65c,2000,20]];
+let owned=[],held=-1,shopHeld=false,stowed=false,stick=false;
 try{const d=JSON.parse(localStorage.getItem('fm-mine'));if(d){points=d.p|0;owned=d.o||[];held=d.h??-1}}catch(e){}
 const save=()=>{try{localStorage.setItem('fm-mine',JSON.stringify({p:points,o:owned,h:held}))}catch(e){}};
 const pick=new R.Group(),headMat=new R.MeshLambertMaterial();scene.add(pick);
 {const part=(w,h,d,m,y,z)=>{const q=new R.Mesh(new R.BoxGeometry(w,h,d),m);q.position.set(0,y,z);pick.add(q);return q};
  part(.045,.045,.5,mat(0x6b4226),0,-.2);part(.07,.16,.08,headMat,0,-.45);part(.05,.14,.06,headMat,.13,-.42).rotation.x=.4;part(.05,.14,.06,headMat,-.13,-.42).rotation.x=-.4}
-const shopC=document.createElement('canvas');shopC.width=640;shopC.height=500;const shopT=new R.CanvasTexture(shopC);
-const shop=new R.Mesh(new R.PlaneGeometry(.96,.75),new R.MeshBasicMaterial({map:shopT}));shop.position.set(-55,.85,2.8);shop.rotation.y=Math.PI;scene.add(shop);
+const shopC=document.createElement('canvas');shopC.width=640;shopC.height=700;const shopT=new R.CanvasTexture(shopC);
+const shop=new R.Mesh(new R.PlaneGeometry(.96,1.05),new R.MeshBasicMaterial({map:shopT}));shop.position.set(-55,.85,2.8);shop.rotation.y=Math.PI;scene.add(shop);
 deco(new R.BoxGeometry(1.2,.45,.4),0x8a5a33,-55,.22,3.05);boxes.push(new R.Box3(V(-55.6,0,2.83),V(-54.4,1.25,3.25)));
-function shopDraw(){const x=shopC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,500);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd23f';x.font='bold 40px sans-serif';x.fillText('PICKAXE SHOP - '+points+' points',320,50);
+function shopDraw(){const x=shopC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,700);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd23f';x.font='bold 40px sans-serif';x.fillText('PICKAXE SHOP - '+points+' points',320,50);
  PICKS.forEach(([n,,cost],i)=>{const y=100+i*100,has=owned.includes(i);x.fillStyle=held===i?'#4ade80':has?'#3b6b9b':points>=cost?'#34415e':'#222';x.fillRect(10,y+4,620,92);
-  x.fillStyle=held===i?'#000':'#fff';x.fillText(n+' pickaxe: '+(held===i?'holding':has?'equip':cost?cost+' points':'FREE'),320,y+50)});shopT.needsUpdate=true}
+  x.fillStyle=held===i?'#000':'#fff';x.fillText(n+' pickaxe: '+(held===i?'holding - poke to put away':has?'equip':cost?cost+' points':'FREE'),320,y+50)});shopT.needsUpdate=true}
 shopDraw();
 function caveStep(dt){
  for(const o of ores){o.wait-=dt;if(!o.m.visible&&(o.back-=dt)<0){o.m.visible=true;o.left=o.hits;o.m.scale.setScalar(1)}}
- let hit=null;for(const h of hands){if(!h.src)continue;const t=shop.worldToLocal(tip(h));if(Math.abs(t.x)<.48&&Math.abs(t.y)<.375&&t.z<(shopHeld?.13:.07)&&t.z>-.3)hit=t}
- if(hit&&!shopHeld){const py=(.375-hit.y)/.75*500,i=Math.floor((py-100)/100);
-  if(i>=0&&i<4){if(owned.includes(i)){held=i;beep()}else if(points>=PICKS[i][2]){points-=PICKS[i][2];owned.push(i);held=i;play('Fanfare')}else play('Sad horn');shopDraw();scoreDraw('Swing your pickaxe at an ore');save()}}
+ let hit=null;for(const h of hands){if(!h.src)continue;const t=shop.worldToLocal(tip(h));if(Math.abs(t.x)<.48&&Math.abs(t.y)<.525&&t.z<(shopHeld?.13:.07)&&t.z>-.3)hit=t}
+ if(hit&&!shopHeld){const py=(.525-hit.y)/1.05*700,i=Math.floor((py-100)/100);
+  if(i>=0&&i<PICKS.length){if(owned.includes(i)){held=held===i&&!stowed?-1:i;stowed=false;beep()}else if(points>=PICKS[i][2]){points-=PICKS[i][2];owned.push(i);held=i;stowed=false;play('Fanfare')}else play('Sad horn');shopDraw();scoreDraw('Swing your pickaxe at an ore');save()}}
  shopHeld=!!hit;
- const h=hand('right');pick.visible=!!(h&&PICKS[held]&&!hasHammer);
+ const h=hand('right'),click=press('right',3);if(click&&!stick&&PICKS[held]){stowed=!stowed;beep()}stick=click;
+ pick.visible=!!(h&&PICKS[held]&&!hasHammer&&!stowed);
  if(!pick.visible){if(h)h.mineLast=null;return}
  headMat.color.set(PICKS[held][1]);pick.position.copy(h.mesh.position);pick.quaternion.copy(h.mesh.quaternion);pick.scale.setScalar(k);
  const end=V(0,0,-.45*k).applyQuaternion(pick.quaternion).add(pick.position),local=end.clone().sub(rig.position);
- const speed=h.mineLast?local.distanceTo(h.mineLast)/dt:0;h.mineLast=local;if(speed<1.1)return;
- const o=ores.find(o=>o.m.visible&&o.wait<=0&&o.m.position.distanceTo(end)<.5*Math.max(1,k));if(!o)return;
+ const speed=h.mineLast?local.distanceTo(h.mineLast)/dt:0;h.mineLast=local;if(speed<Math.max(.4,1.3-held*.2))return;
+ const o=ores.find(o=>o.m.visible&&o.wait<=0&&o.m.position.distanceTo(end)<(.45+held*.08)*Math.max(1,k));if(!o)return;
  o.wait=.3;o.left-=PICKS[held][3];o.m.scale.setScalar(.5+.5*Math.max(0,o.left)/o.hits);play('Drum');
  const a=h.src.gamepad&&h.src.gamepad.hapticActuators;if(a&&a[0])a[0].pulse(.9,60);
- if(o.left<=0){const item=makeLoose(o,o.m.position);item.v.set((-77-o.m.position.x)*.03,2,-o.m.position.z*.03);o.m.visible=false;o.back=30;play('Coin');scoreDraw(o.name+' dropped! Shred it')}}
+ if(o.left<=0){const item=makeLoose(o,o.m.position);item.v.set((-77-o.m.position.x)*.03,2,-o.m.position.z*.03);o.m.visible=false;o.back=30;play('Coin');scoreDraw(o.name+' dropped! Shred it');luckyPaper(o.m.position)}}
 // holding, duplicating and selling ores
 const loose=[];
-function makeLoose(o,at){const m=o.m.clone();m.visible=true;m.scale.setScalar(.6);m.position.copy(at);scene.add(m);
+function makeLoose(o,at){const m=o.m.clone();m.visible=true;m.scale.setScalar(.4);m.position.copy(at);scene.add(m);
  const item={m,v:V(),name:o.name,pts:o.pts};loose.push(item);if(loose.length>60){const i=loose.findIndex(q=>!hands.some(h=>h.item===q));scene.remove(loose.splice(i,1)[0].m)}return item}
 function dupe(){const h=hands.find(h=>h.item);if(!h){play('Sad horn');return}
  for(let i=0;i<4;i++)makeLoose(h.item,h.item.m.position).v.set(Math.random()*2-1,1.5+Math.random(),Math.random()*2-1);play('Fanfare')}
@@ -540,7 +541,8 @@ function dupeStep(dt){
    h.item=loose.find(q=>q.m.position.distanceTo(at)<reach&&!hands.some(x=>x.item===q))||null;
    if(!h.item){const o=ores.find(o=>o.m.visible&&o.m.position.distanceTo(at)<reach);if(o){h.item=makeLoose(o,at);o.m.visible=false;o.back=30}}
    if(h.item)beep()}
-  if(!grip&&h.item){h.item.v.copy(vel);h.item=null}h.gripped=grip;
+  const rel=at.clone().sub(rig.position);if(h.prevRel)(h.throwV||(h.throwV=V())).lerp(rel.clone().sub(h.prevRel).divideScalar(dt),.5);h.prevRel=rel;
+  if(!grip&&h.item){h.item.v.copy(vel).addScaledVector(h.throwV||V(),1.4).clampLength(0,12);h.item=null}h.gripped=grip;
   if(h.item)h.item.m.position.copy(at)}
  for(let i=loose.length-1;i>=0;i--){const q=loose[i];if(hands.some(h=>h.item===q))continue;const p=q.m.position;
   q.v.y-=9.8*dt;p.addScaledVector(q.v,dt);if(p.y<.18&&p.z>-118){p.y=.18;q.v.set(q.v.x*.8,0,q.v.z*.8)}
@@ -552,6 +554,39 @@ for(const [x,z] of [[-60,-6],[-60,6],[-75,-18],[-75,18],[-92,-6],[-92,6]]){const
 function lifeStep(){const t=performance.now()/1000;for(const f of flyers){const r=f.bird?14+f.i*3:2+f.i%5*1.3,a=t*(f.bird?.25:.6)*(f.i%2?1:-1)+f.i;
  f.g.position.set(Math.cos(a)*r,f.bird?10+f.i%3:.7+Math.sin(t*2+f.i)*.3,Math.sin(a)*r);f.g.rotation.y=-a+(f.i%2?0:Math.PI);
  const flap=Math.sin(t*(f.bird?6:14)+f.i)*.6;f.wings[0].rotation.y=flap;f.wings[1].rotation.y=-flap}}
+// gem cave through a door in the far cave wall
+block(-102,4.75,0,1,4.5,2.8,0x274b57);
+[[-116,3,-16,28,6,.6],[-116,3,16,28,6,.6],[-130,3,0,.6,6,32],[-116,6.2,0,28.6,.4,32.6]].forEach(a=>block(...a,0x274b57));
+deco(new R.PlaneGeometry(28,32),0x1d3b40,-116,.015,0).rotation.x=-Math.PI/2;
+for(const o of ores)if(o.m.position.x<-100&&Math.abs(o.m.position.z)<3){o.m.visible=false;o.back=1e9}
+for(const [x,z] of [[-110,-9],[-110,9],[-122,-9],[-122,9]]){block(x,1.5,z,1.4,3,1.4,0x356773);deco(new R.OctahedronGeometry(.5),0x8ff6ff,x,3.5,z)}
+const gems=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+[['Diamond',0x8ff6ff,80,9,gems(18,i=>[-106-(i%9)*2.6,i%3?.35:1,i<9?-15:15])],
+ ['Emerald',0x00e65c,200,12,gems(8,i=>[-129,i%2?.4:1.1,-10.5+i*3])]].forEach(([name,c,pts,hits,at])=>at.forEach(q=>{
+ const m=new R.Mesh(new R.OctahedronGeometry(.34),new R.MeshBasicMaterial({color:c}));m.position.set(...q);
+ m.add(new R.LineSegments(new R.EdgesGeometry(m.geometry),new R.LineBasicMaterial({color:0xffffff})));scene.add(m);ores.push({m,name,pts,hits,left:hits,wait:0,back:0})}));
+// lucky note with the code: 3% chance each time you break an ore
+const noteC=document.createElement('canvas');noteC.width=256;noteC.height=320;{const x=noteC.getContext('2d');x.fillStyle='#fff6d5';x.fillRect(0,0,256,320);x.fillStyle='#3a2a10';x.textAlign='center';
+ x.font='bold 30px serif';x.fillText('GEM CAVE',128,70);x.fillText('PASSWORD',128,110);x.font='bold 90px serif';x.fillText('1331',128,230)}
+const paper=new R.Mesh(new R.PlaneGeometry(.32,.4),new R.MeshBasicMaterial({map:new R.CanvasTexture(noteC),side:R.DoubleSide}));paper.visible=false;scene.add(paper);
+function luckyPaper(at){if(Math.random()>=.03)return;paper.position.set(at.x,.8,at.z);paper.position.lerp(V(headPos().x,.8,headPos().z),.3);paper.lookAt(V(headPos().x,.8,headPos().z));paper.visible=true;play('Fanfare');scoreDraw('LUCKY! You found a note')}
+const vDoor=new R.Mesh(new R.BoxGeometry(.3,2.5,2.8),mat(0x00a86b));vDoor.position.set(-102,1.25,0);scene.add(vDoor);
+const vBox=new R.Box3().setFromObject(vDoor);boxes.push(vBox);
+const vC=document.createElement('canvas');vC.width=384;vC.height=640;const vT=new R.CanvasTexture(vC);
+const vPad=new R.Mesh(new R.PlaneGeometry(.48,.8),new R.MeshBasicMaterial({map:vT}));vPad.position.set(-101.45,.8,1.9);vPad.rotation.y=Math.PI/2;scene.add(vPad);
+const vKeys=['1','2','3','4','5','6','7','8','9','C','0','C'];let vTyped='',vNote='GEM VAULT',vOpen=false,vHeld=false;
+function vDraw(){const x=vC.getContext('2d');x.fillStyle='#0b2b26';x.fillRect(0,0,384,640);x.textAlign='center';x.textBaseline='middle';x.font='bold 40px sans-serif';
+ x.fillStyle='#5dffa8';x.fillText(vNote,192,45);x.fillStyle='#fff';x.fillText(vTyped.split('').join(' '),192,115);
+ vKeys.forEach((t,i)=>{const px=(i%3)*128,py=160+(i/3|0)*120;x.fillStyle='#1d5c4d';x.fillRect(px+6,py+6,116,108);x.fillStyle='#fff';x.fillText(t,px+64,py+60)});vT.needsUpdate=true}
+vDraw();
+function vaultDoor(v){if(v===vOpen)return;vOpen=v;vDoor.visible=!v;if(v)boxes.splice(boxes.indexOf(vBox),1);else boxes.push(vBox)}
+function vaultStep(){
+ let hit=null;for(const h of hands){if(!h.src)continue;const t=vPad.worldToLocal(tip(h));if(Math.abs(t.x)<.24&&Math.abs(t.y)<.4&&t.z<(vHeld?.13:.07)&&t.z>-.3)hit=t}
+ if(hit&&!vHeld){const px=(hit.x/.48+.5)*384,py=(.5-hit.y/.8)*640;
+  if(py>160){const key=vKeys[Math.min(2,px/128|0)+3*Math.min(3,(py-160)/120|0)];beep();
+   if(key==='C'){vTyped='';vNote='GEM VAULT'}else{vTyped+=key;if(vTyped.length===4){if(vTyped==='1331'){vNote='OPEN';vaultDoor(true);play('Fanfare')}else{vNote='Wrong code';play('Sad horn')}vTyped=''}}vDraw()}}
+ vHeld=!!hit;
+ const head=headPos();if(vOpen&&head.x>-90){vaultDoor(false);vNote='GEM VAULT';vDraw()}}
 function extras(dt){
  if(on('Fireworks')&&(boom-=dt)<0){boom=2;const c=headPos().add(V(Math.random()*16-8,9,-10));for(let i=0;i<12;i++)ball(c,V(Math.random()-.5,Math.random()-.3,Math.random()-.5).multiplyScalar(10))}
  const lt=on('Snowballs')&&press('left',0),lh=hand('left');if(lt&&!thrown&&lh){ball(lh.mesh.position,V(0,0,-12).applyQuaternion(lh.mesh.quaternion));const m=balls[balls.length-1].m;m.material.color.set(0xffffff);if(on('Giant snowballs'))m.scale.setScalar(4)}thrown=lt;
@@ -564,13 +599,13 @@ function extras(dt){
   if(on('Freeze balls'))continue;
   if(on('Black hole')&&rh){o.v.add(rh.mesh.position.clone().sub(o.m.position).setLength(25*dt)).multiplyScalar(.97)}if(on('Ball magnet'))o.v.add(headPos().sub(o.m.position).setLength(12*dt));o.v.y-=(on('Floaty balls')?1:9.8)*dt;o.m.position.addScaledVector(o.v,dt);const q=o.m.position;
   if(q.y<.12){q.y=.12;o.v.y*=-.8;o.v.x*=.98;o.v.z*=.98}
-  if(q.x>141||q.x<-100){q.x=q.x>0?141:-100;o.v.x*=-.8}if(q.z>39||q.z<-150){q.z=q.z>0?39:-150;o.v.z*=-.8}}
+  if(q.x>141||q.x<-129){q.x=q.x>0?141:-129;o.v.x*=-.8}if(q.z>39||q.z<-150){q.z=q.z>0?39:-150;o.v.z*=-.8}}
  if(on('Draw')&&right&&press('right',0)){const last=dots[dots.length-1];
   if(!last||last.position.distanceTo(right.mesh.position)>.04){const d=new R.Mesh(new R.SphereGeometry(.025,6,5),new R.MeshBasicMaterial({color:0xff8c1a}));d.position.copy(right.mesh.position);scene.add(d);dots.push(d);if(dots.length>500)scene.remove(dots.shift())}}
  if(on('Checkpoint')){if(press('left',4))spot=rig.position.clone();if(spot&&press('right',4)){rig.position.copy(spot);vel.set(0,0,0)}}
  const t=on('Teleport')&&press('left',0),left=hand('left');
  if(t&&!tHeld&&left){const from=left.mesh.position,d=V(0,0,-1).applyQuaternion(left.mesh.quaternion);
-  if(d.y<-.05){const to=from.clone().addScaledVector(d,-from.y/d.y),head=headPos(),c=(v,a=-100,b=140)=>Math.max(a,Math.min(b,v));
+  if(d.y<-.05){const to=from.clone().addScaledVector(d,-from.y/d.y),head=headPos(),c=(v,a=-128,b=140)=>Math.max(a,Math.min(b,v));
    rig.position.x+=c(to.x)-head.x;rig.position.z+=c(to.z,-150,39)-head.z;rig.position.y=0;vel.set(0,0,0);hands.forEach(h=>h.anchor=null)}}
  tHeld=t;
  if(on('Rainbow body')){const h=performance.now()/3000%1;fur.color.setHSL(h,.8,.5);skin.color.setHSL(h,.8,.35)}
@@ -687,7 +722,7 @@ function move(dt){
 function menuView(){cam.position.set(0,14,34);cam.rotation.set(-.4,0,0)}
 menuView();
 const clock=new R.Clock();
-ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);if(ren.xr.isPresenting){ropeStep(dt);move(on('Slow motion')?dt*.4:dt);body();updateMenu();extras(dt);looks(dt);spawnStep();staffStep();gearStep(dt);loungeStep(dt);botStep(dt);netStep(dt);caveStep(dt);dupeStep(dt);lifeStep()}ren.render(scene,cam)});
+ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);if(ren.xr.isPresenting){ropeStep(dt);move(on('Slow motion')?dt*.4:dt);body();updateMenu();extras(dt);looks(dt);spawnStep();staffStep();gearStep(dt);loungeStep(dt);botStep(dt);netStep(dt);caveStep(dt);dupeStep(dt);lifeStep();vaultStep()}ren.render(scene,cam)});
 onresize=()=>{if(ren.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)};
 
 const btn=document.getElementById('vr'),none=t=>btn.textContent=t;
