@@ -14,7 +14,6 @@ button:disabled{opacity:.6;cursor:default}
 <p>VR: push off the ground and walls with your hands. Right stick turns. Press Y for the mod menu.</p>
 <p id="net"></p><button id="vr" disabled>Checking for VR…</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const R=THREE, V=(x=0,y=0,z=0)=>new R.Vector3(x,y,z);
 const scene=new R.Scene();scene.background=new R.Color(0x8fd3e8);scene.fog=new R.Fog(0x8fd3e8,30,110);
@@ -313,7 +312,7 @@ function spawnStep(){
   else if(py>340&&py<450){server=Math.min(3,px/160|0);pcDraw();play('Coin')}}
  pcHeld=!!touch}
 // staff room behind spawn, opened by a code
-const CODES={29419:'Owner',19974:'Moderator'};
+const CODES={72146:'Owner',19974:'Moderator'};
 [[-2.5,1.75,8,3,3.5,.3],[2.5,1.75,8,3,3.5,.3],[0,2.85,8,2,1.3,.3],[0,1.75,14,8,3.5,.3],[-4,1.75,11,.3,3.5,6],[4,1.75,11,.3,3.5,6],[0,3.65,11,8.3,.3,6.3]].forEach(a=>block(...a,0x4b3b72));
 const door=new R.Mesh(new R.BoxGeometry(2,2.2,.25),mat(0xd62828));door.position.set(0,1.1,8);scene.add(door);
 const doorBox=new R.Box3().setFromObject(door);boxes.push(doorBox);
@@ -333,7 +332,7 @@ function staffStep(){
  let hit=null;for(const h of hands){if(!h.src)continue;const t=keypad.worldToLocal(tip(h));if(Math.abs(t.x)<.24&&Math.abs(t.y)<.4&&t.z<(keyHeld?.13:.07)&&t.z>-.3)hit=t}
  if(hit&&!keyHeld){const px=(hit.x/.48+.5)*384,py=(.5-hit.y/.8)*640;
   if(py>160){const key=KEYS[Math.min(2,px/128|0)+3*Math.min(3,(py-160)/120|0)];beep();
-   if(key==='C'){typed='';note='STAFF ONLY'}else{if(key!=='OK'&&typed.length<4)typed+=key;if(typed.length===4||(key==='OK'&&typed)){const who=CODES[(+typed*7919)%100003];typed='';note=who?'Hi '+who+'!':'Wrong code';if(who){setRole(who);greet(who);setDoor(true);play('Fanfare')}}}
+   if(key==='C'){typed='';note='STAFF ONLY'}else{if(key!=='OK'&&typed.length<4)typed+=key;if(typed.length===4||(key==='OK'&&typed)){const who=CODES[(+typed*7919)%100003];typed='';note=who?'Hi staff!':'Wrong code';if(who){setRole(who);greet(who);setDoor(true);play('Fanfare')}}}
    padDraw()}}
  keyHeld=!!hit;
  const head=headPos();if(open&&Math.hypot(head.x,head.z-8)>9){setDoor(false);note='STAFF ONLY';padDraw()}}
@@ -393,9 +392,9 @@ const hiC=document.createElement('canvas');hiC.width=640;hiC.height=128;const hi
 const hi=new R.Mesh(new R.PlaneGeometry(.9,.18),new R.MeshBasicMaterial({map:hiT,depthTest:false}));hi.renderOrder=10;hi.visible=false;scene.add(hi);let hiTime=0;
 function banner(t){const x=hiC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,128);x.fillStyle='#ff5555';x.font='bold 44px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,320,66);hiT.needsUpdate=true;
  hi.position.copy(headPos()).addScaledVector(V(0,0,-1).applyQuaternion(headQ()),1);hi.lookAt(headPos());hiTime=3}
-function greet(who){const x=hiC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,128);x.fillStyle='#ffd23f';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Hi '+who+'!',320,66);hiT.needsUpdate=true;
+function greet(who){const x=hiC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,128);x.fillStyle='#ffd23f';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Hi staff!',320,66);hiT.needsUpdate=true;
  const f=V(0,0,-1).applyQuaternion(headQ());hi.position.copy(headPos()).addScaledVector(f,1);hi.lookAt(headPos());hiTime=3;
- try{speechSynthesis.speak(new SpeechSynthesisUtterance('Hi '+who))}catch(e){}}
+ try{speechSynthesis.speak(new SpeechSynthesisUtterance('Hi staff'))}catch(e){}}
 // gorillas
 const ball3=(g,m,r,x,y,z,sx=1,sy=1,sz=1)=>{const o=new R.Mesh(new R.SphereGeometry(r,14,10),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o};
 const skinFace=mat(0x2b2b30),white=mat(0xffffff),black=mat(0x111111);
@@ -415,7 +414,7 @@ function lbDraw(){const x=lbC.getContext('2d');x.fillStyle='#10182b';x.fillRect(
 const cover=new R.Mesh(new R.SphereGeometry(.7,16,12),new R.MeshBasicMaterial({color:0x10182b,side:R.BackSide,depthTest:false,fog:false}));cover.renderOrder=9;cover.visible=false;scene.add(cover);
 let lbWait=0,vrT=0;ren.xr.addEventListener('sessionend',()=>vrT=0);
 function botStep(dt){
- const head=headPos();vrT+=dt;cover.visible=vrT<2.5;cover.position.copy(head);
+ const head=headPos();vrT+=dt;cover.visible=false;cover.position.copy(head);
  if(cover.visible){const x=hiC.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,640,128);x.fillStyle='#ffd23f';x.font='bold 56px sans-serif';x.textAlign='center';x.textBaseline='middle';
   x.fillText('LOADING'+'.'.repeat(1+(vrT*3|0)%3),320,66);hiT.needsUpdate=true;hi.position.copy(head).add(V(0,0,-.6).applyQuaternion(headQ()));hi.lookAt(head);hiTime=.05}
  hi.visible=(hiTime-=dt)>0;
@@ -480,7 +479,8 @@ function netStep(dt){
  const d={id:myId,n:myName,t:tagName,s:points,w:pack(rh.mesh.position,rh.mesh.quaternion),hm:hammer.visible,pk:pick.visible?held:-1,
  L:loose.slice(-30).map(q=>[...q.m.position.toArray(),q.m.material.color.getHex()]),c:myColor,h:pack(headPos(),headQ()),l:pack(hands[0].mesh.position,hands[0].mesh.quaternion),r:pack(hands[1].mesh.position,hands[1].mesh.quaternion)};
  for(const c of conns)if(c.open)c.send(d)}
-connect();if(banned>Date.now())kicked();onhashchange=()=>location.reload();
+{const lib=document.createElement('script');lib.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';lib.onload=lib.onerror=()=>connect();document.head.appendChild(lib)}
+if(banned>Date.now())kicked();onhashchange=()=>location.reload();
 // cave: doorway in the left-hand forest wall
 block(-40,5.7,0,1,4.6,4,0x6b5846);
 block(-46,1.7,-2.5,11,3.4,1,0x4a3f45);block(-46,1.7,2.5,11,3.4,1,0x4a3f45);block(-46,3.65,0,11,.5,6,0x3a3036);
@@ -751,7 +751,9 @@ function move(dt){
 function menuView(){cam.position.set(0,14,34);cam.rotation.set(-.4,0,0)}
 menuView();
 const clock=new R.Clock();
-ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);if(ren.xr.isPresenting){ropeStep(dt);move(on('Slow motion')?dt*.4:dt);body();updateMenu();extras(dt);looks(dt);spawnStep();staffStep();gearStep(dt);loungeStep(dt);botStep(dt);netStep(dt);caveStep(dt);dupeStep(dt);lifeStep();vaultStep()}ren.render(scene,cam)});
+let lastError='';
+function safe(fn){try{fn()}catch(e){const t=String(e.message||e).slice(0,30);if(t!==lastError){lastError=t;console.error(e);try{banner('ERROR: '+t)}catch(x){}}}}
+ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.033);if(ren.xr.isPresenting){safe(()=>{ropeStep(dt)});safe(()=>{move(on('Slow motion')?dt*.4:dt)});safe(()=>{body()});safe(()=>{updateMenu()});safe(()=>{extras(dt)});safe(()=>{looks(dt)});safe(()=>{spawnStep()});safe(()=>{staffStep()});safe(()=>{gearStep(dt)});safe(()=>{loungeStep(dt)});safe(()=>{botStep(dt)});safe(()=>{netStep(dt)});safe(()=>{caveStep(dt)});safe(()=>{dupeStep(dt)});safe(()=>{lifeStep()});safe(()=>{vaultStep()});}ren.render(scene,cam)});
 onresize=()=>{if(ren.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)};
 
 const btn=document.getElementById('vr'),none=t=>btn.textContent=t;
@@ -777,5 +779,5 @@ else navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
   uv.needsUpdate=true;o.material.map=grain;o.material.needsUpdate=true});
  const sun=new R.DirectionalLight(0xffdfae,.55);sun.position.set(6,10,4);scene.add(sun);
  scene.children.find(o=>o.isHemisphereLight).intensity=.7}
-setTimeout(()=>{const el=document.getElementById('load');if(el)el.remove()},1800);
+setTimeout(()=>{const el=document.getElementById('load');if(el)el.remove()},100);
 </script></body></html>
