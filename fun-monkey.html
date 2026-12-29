@@ -422,15 +422,22 @@ function botStep(dt){
 // friend multiplayer: everyone who opens the link with the same #code shares a room
 const code=location.hash.slice(1).replace(/[^a-z0-9]/gi,'').toLowerCase(),conns=[],others={};let netWait=0,peer;
 const status=t=>{const el=document.getElementById('net');if(el)el.textContent=t};
-function wire(c){c.on('open',()=>{conns.push(c);status('Friend connected')});
+// voice chat between the players in your room
+let mic=null,muted=false,muteHeld=false;const calls=new Set();
+function play1(call){calls.add(call);call.on('stream',st=>{const a=new Audio();a.srcObject=st;a.play().catch(()=>addEventListener('click',()=>a.play(),{once:true}));ren.xr.addEventListener('sessionstart',()=>a.play().catch(()=>{}))});call.on('close',()=>calls.delete(call))}
+function answer(call){if(banned>Date.now())return;call.answer(mic||undefined);play1(call)}
+function ring(id){if(mic&&peer&&!peer.destroyed)play1(peer.call(id,mic))}
+function askMic(){if(!code||!navigator.mediaDevices)return;navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(st=>{mic=st;
+ if(peer&&peer.id!=='funmonkey-room-'+code)for(const c of conns)ring(c.peer)}).catch(()=>status('Mic blocked: no voice chat'))}
+function wire(c){c.on('open',()=>{conns.push(c);status('Friend connected');if(peer.id!=='funmonkey-room-'+code)ring(c.peer)});
  c.on('data',d=>{show(d);for(const o of conns)if(o!==c&&o.open)o.send(d)});
  c.on('close',()=>{conns.splice(conns.indexOf(c),1);status('Friend left');if(banned<=Date.now()&&!conns.length&&peer&&peer.id!=='funmonkey-room-'+code){peer.destroy();setTimeout(connect,1500)}})}
 function connect(){if(!code||!window.Peer){status(code?'Multiplayer unavailable':'Solo: add #yourcode to the link');return}
  const room='funmonkey-room-'+code;status('Connecting...');
- peer=new Peer(room);
+ peer=new Peer(room);peer.on('call',answer);
  peer.on('open',()=>status('Room ready, waiting for a friend'));peer.on('connection',wire);
  peer.on('error',e=>{if(e.type!=='unavailable-id'){status('Connection problem: '+e.type);return}
-  peer.destroy();peer=new Peer();peer.on('open',()=>wire(peer.connect(room)));peer.on('error',x=>status('Connection problem: '+x.type))})}
+  peer.destroy();peer=new Peer();peer.on('call',answer);peer.on('open',()=>wire(peer.connect(room)));peer.on('error',x=>status('Connection problem: '+x.type))})}
 const pieceGeo=new R.DodecahedronGeometry(.11);
 function friend(){const g=new R.Group(),m=mat(0xffffff);
  const part=()=>{const q=new R.Group();g.add(q);return q},head=part(),body=part(),l=part(),r=part();
@@ -442,6 +449,7 @@ function send(m){for(const c of conns)if(c.open)c.send(m)}
 const BANS={'Ban 30 sec':30,'Ban 1 min':60,'Ban 10 min':600,'Ban 1 hour':3600,'Ban 1 day':86400,'Ban 3 days':259200};
 const BKEY='fm-until-'+code;let banned=0;try{banned=+localStorage.getItem(BKEY)||0}catch(e){}
 function kicked(secs){const until=secs?Date.now()+Math.max(30,Math.min(259200,+secs||30))*1000:banned;banned=until;try{localStorage.setItem(BKEY,until)}catch(e){}
+ if(mic)mic.getTracks().forEach(t=>t.stop());for(const c of calls)c.close();
  const s=ren.xr.getSession();if(s)s.end();
  const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#10182b;color:#fff;font:bold 32px sans-serif;text-align:center';
  el.innerHTML='<div style="color:#ff5555">YOU ARE BANNED</div><div id="left" style="margin:20px"></div><input id="oc" type="password" inputmode="numeric" maxlength="4" placeholder="Owner code" style="font-size:24px;width:180px;text-align:center"><button id="ob" style="font-size:22px;margin-top:10px">Owner unban</button>';
@@ -470,6 +478,7 @@ function show(d){if(!d)return;
  const name=String(d.n).slice(0,10);if(name+'|'+d.t!==f.key){f.key=name+'|'+d.t;f.name=name;f.tag=String(d.t||'').slice(0,14);const x=f.cv.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,384,96);x.fillStyle='#fff';x.font='bold 52px sans-serif';x.textAlign='center';x.fillText(name,192,f.tag?40:66);x.font='bold 30px sans-serif';x.fillText(f.tag,192,80);f.tx.needsUpdate=true}}
 const myId=Math.random().toString(36).slice(2);
 function netStep(dt){
+ const m=press('left',3);if(m&&!muteHeld&&mic){muted=!muted;mic.getTracks().forEach(t=>t.enabled=!muted);banner(muted?'MIC OFF':'MIC ON')}muteHeld=m;
  for(const f of Object.values(others)){f.sign.lookAt(headPos());if(performance.now()-f.seen>5000)f.g.visible=false;if(!f.g.visible&&f.pieces)f.pieces.forEach(m=>m.visible=false)}
  const pick=[...Object.keys(ROLES),'Remove role'].find(on);
  if(pick&&role==='Owner')for(const [id,f] of Object.entries(others))if(f.g.visible&&hands.some(h=>h.src&&(tip(h).distanceTo(f.sign.position)<.4||tip(h).distanceTo(f.body.position)<.4))){const t=pick==='Remove role'?'':ROLES[pick][0];if(f.tag!==t&&performance.now()-(f.asked||0)>1000){f.asked=performance.now();send({type:'tag',to:id,tag:t})}}
@@ -480,7 +489,7 @@ function netStep(dt){
  L:loose.slice(-30).map(q=>[...q.m.position.toArray(),q.m.material.color.getHex()]),c:myColor,h:pack(headPos(),headQ()),l:pack(hands[0].mesh.position,hands[0].mesh.quaternion),r:pack(hands[1].mesh.position,hands[1].mesh.quaternion)};
  for(const c of conns)if(c.open)c.send(d)}
 {const lib=document.createElement('script');lib.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';lib.onload=lib.onerror=()=>connect();document.head.appendChild(lib)}
-if(banned>Date.now())kicked();onhashchange=()=>location.reload();
+if(banned>Date.now())kicked();else askMic();onhashchange=()=>location.reload();
 // cave: doorway in the left-hand forest wall
 block(-40,5.7,0,1,4.6,4,0x6b5846);
 block(-46,1.7,-2.5,11,3.4,1,0x4a3f45);block(-46,1.7,2.5,11,3.4,1,0x4a3f45);block(-46,3.65,0,11,.5,6,0x3a3036);
