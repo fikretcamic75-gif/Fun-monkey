@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fun Monkey</title>
 <link rel="icon" type="image/png" sizes="512x512" href="fun-monkey-icon.png?v=2">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="fun-monkey-icon.png?v=2">
 <style>
 body{margin:0;overflow:hidden;font-family:"Trebuchet MS",sans-serif;background:#123c36;color:#fff}
@@ -461,7 +462,7 @@ function copyLook(f,d){const size=Math.max(.3,Math.min(4,+d.sz||1));
  if(Array.isArray(d.F))f.hands.forEach((hm,i)=>{const v=d.F[i],g=hm.children.filter(c=>c.isGroup);if(!v||g.length<3)return;
   [0,1].forEach(n=>{g[n].rotation.x=v[n*2];const tip2=g[n].children.find(c=>c.isGroup);if(tip2)tip2.rotation.x=v[n*2+1]});
   g[2].position.x=v[4];g[2].rotation.x=v[5];g[2].rotation.y=v[6];const t2=g[2].children.find(c=>c.isGroup);if(t2)t2.rotation.x=v[7]});
- const mo=mouthOf(f.head);if(mo)mo.scale.y=.25+Math.min(1,Math.max(0,+d.mo||0))*2.2;
+ const mo=mouthOf(f.head);if(mo)mo.scale.y=.2+Math.min(1,Math.max(0,+d.mo||0))*.7;
  f.m.color.setHex(d.c);f.sm.color.setHex(d.c).multiplyScalar(.7)}
 function send(m){for(const c of conns)if(c.open)c.send(m)}
 const BANS={'Ban 30 sec':30,'Ban 1 min':60,'Ban 10 min':600,'Ban 1 hour':3600,'Ban 1 day':86400,'Ban 3 days':259200};
@@ -496,7 +497,7 @@ function show(d){if(!d)return;
  const name=String(d.n).slice(0,10);if(name+'|'+d.t!==f.key){f.key=name+'|'+d.t;f.name=name;f.tag=String(d.t||'').slice(0,14);const x=f.cv.getContext('2d');x.fillStyle='#10182b';x.fillRect(0,0,384,96);x.fillStyle='#fff';x.font='bold 52px sans-serif';x.textAlign='center';x.fillText(name,192,f.tag?40:66);x.font='bold 30px sans-serif';x.fillText(f.tag,192,80);f.tx.needsUpdate=true}}
 const myId=Math.random().toString(36).slice(2);
 function netStep(dt){
- talk+=(hear()-talk)*Math.min(1,dt*18);mouthOf(myHead).scale.y=.25+talk*2.2;
+ talk+=(hear()-talk)*Math.min(1,dt*18);mouthOf(myHead).scale.y=.2+talk*.7;
  const m=press('left',3);if(m&&!muteHeld&&mic){muted=!muted;mic.getTracks().forEach(t=>t.enabled=!muted);banner(muted?'MIC OFF':'MIC ON')}muteHeld=m;
  for(const f of Object.values(others)){f.sign.lookAt(headPos());if(performance.now()-f.seen>5000)f.g.visible=false;if(!f.g.visible&&f.pieces)f.pieces.forEach(m=>m.visible=false)}
  const pick=[...Object.keys(ROLES),'Remove role'].find(on);
@@ -750,12 +751,12 @@ function move(dt){
  const head=headPos(),off=head.clone().sub(rig.position);
  grounded=!held&&settle(off);
  if(grounded&&on('Bouncy ground')&&fall<-2){vel.y=-fall*.9;grounded=false}
- if(grounded&&!pushing&&!on('Ice slide')){const k=Math.exp(-40*dt);vel.x*=k;vel.z*=k}
+ if(grounded&&!pushing&&!on('Ice slide')){vel.x=0;vel.z=0}
  rig.updateMatrixWorld(true);
  const push=V();let n=0;
  hands.forEach((h,i)=>{
   const p=h.c.getWorldPosition(V()).sub(head).multiplyScalar(on('Super arms')?3.5:on('Long arms')?2:1.15).add(head),touch=surface(p);
-  if(h.anchor&&!(on('Wall climb')&&h.src&&h.src.gamepad&&h.src.gamepad.buttons[1].pressed)&&(p.clone().sub(h.anchor).dot(h.anchor.n)>.002||(!touch&&p.distanceTo(h.anchor)>.04)))h.anchor=null;
+  if(h.anchor&&!(on('Wall climb')&&h.src&&h.src.gamepad&&h.src.gamepad.buttons[1].pressed)&&(p.clone().sub(h.anchor).dot(h.anchor.n)>.008||(!touch&&p.distanceTo(h.anchor)>.04)))h.anchor=null;
   if(held)h.anchor=null;
   if(!held&&!h.anchor&&touch){h.anchor=touch;const a=h.src&&h.src.gamepad&&h.src.gamepad.hapticActuators;if(a&&a[0])a[0].pulse(.4,30)}
   if(h.anchor&&p.distanceTo(h.anchor)>1)h.anchor=null;
